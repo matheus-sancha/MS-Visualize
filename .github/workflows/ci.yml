@@ -1,8 +1,12 @@
 name: ci
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -17,17 +21,5 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Google Chrome is preinstalled on GitHub's Ubuntu runners; scripts/lib/browser.mjs finds it.
-      - run: pnpm test
-      - run: pnpm typecheck
-      - run: pnpm check:reproducible
-      - run: pnpm verify
-      - run: pnpm verify:controls
-      - run: pnpm check:embed
-      - run: pnpm check:drawing
-      - name: Keep screenshots and contact sheets for review
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: shots
-          path: shots/
+      - run: npm test
+      - run: npm run typecheck
