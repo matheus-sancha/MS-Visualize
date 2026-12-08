@@ -1,34 +1,37 @@
-// Shared headless-Chrome helpers for shoot.mjs and verify.mjs.
+// Shared headless-Chrome helpers for check-studio, shoot, verify and the other page checks.
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 
-const CANDIDATES = [
-  process.env.CHROME_PATH,
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/usr/bin/google-chrome",
-  "/usr/bin/google-chrome-stable",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-];
+// The one place the repo picks a browser: CHROME_PATH, else the cloud container's pre-installed Chromium.
+const DEFAULT_CHROME = "/opt/pw-browsers/chromium";
 
-export function chromePath() {
-  const found = CANDIDATES.find((p) => p && existsSync(p));
-  if (!found) {
-    throw new Error("Chrome or Chromium not found. Set CHROME_PATH to its executable.");
+export function chromePath(env = process.env) {
+  const path = env.CHROME_PATH || DEFAULT_CHROME;
+  if (!existsSync(path)) {
+    const why = env.CHROME_PATH
+      ? `CHROME_PATH points to ${path}, which does not exist.`
+      : `CHROME_PATH is not set and its default, ${DEFAULT_CHROME}, does not exist.`;
+    throw new Error(`${why} Set CHROME_PATH to a Chrome or Chromium executable.`);
   }
-  return found;
+  return path;
 }
 
-export async function launch() {
+/** Start headless Chrome from CHROME_PATH; `args` adds switches to the shared ones. */
+export async function launch({ args = [] } = {}) {
+  const executablePath = chromePath();
   try {
     return await puppeteer.launch({
-      executablePath: chromePath(),
+      executablePath,
       headless: true,
-      args: ["--allow-file-access-from-files", "--font-render-hinting=none"],
+      args: [
+        "--allow-file-access-from-files",
+        "--font-render-hinting=none",
+        // Chrome refuses to start as root with its sandbox on, and cloud containers run as root.
+        ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+        ...args,
+      ],
     });
   } catch (e) {
     // Agent sandboxes (Codex's, for one) stop Chrome from starting; the error alone does not say so.

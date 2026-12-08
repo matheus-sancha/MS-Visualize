@@ -9,8 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import puppeteer from "puppeteer-core";
-import { chromePath } from "./lib/browser.mjs";
+import { launch } from "./lib/browser.mjs";
 
 export const CHECK_STAMP_FILE = ".studio-check.json";
 export const BAD_VALUE_RE = /(?:^|[^A-Za-z0-9_])(?:-?Infinity|NaN|undefined)(?:$|[^A-Za-z0-9_])/;
@@ -359,26 +358,16 @@ export function parseArgs(argv) {
   return { file, shotsDir, fast, allSteps };
 }
 
-async function launchStudioChrome() {
-  try {
-    return await puppeteer.launch({
-      executablePath: chromePath(),
-      headless: true,
-      args: [
-        "--allow-file-access-from-files",
-        "--font-render-hinting=none",
-        "--enable-webgl",
-        "--ignore-gpu-blocklist",
-        "--use-gl=angle",
-        "--use-angle=swiftshader",
-        "--enable-unsafe-swiftshader",
-      ],
-    });
-  } catch (e) {
-    const hint =
-      "Chrome could not start. If running inside a sandbox, run this command outside the sandbox or in a normal terminal.";
-    throw new Error(`${e?.message ?? e}\n${hint}`, { cause: e });
-  }
+function launchStudioChrome() {
+  return launch({
+    args: [
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+    ],
+  });
 }
 
 async function settleFrames(page, frames = 4) {

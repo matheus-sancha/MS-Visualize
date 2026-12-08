@@ -22,7 +22,7 @@ The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR tha
 - [ ] The callout budget
 - [ ] Light and dark themes
 - [ ] The Kokoro offline voiceover
-- [ ] `check-studio`
+- [x] `check-studio`
 - [ ] The dual fresh-context verifiers
 - [ ] The `studio-review` seal
 
@@ -34,6 +34,12 @@ Upstream's toolchain: Node.js 24 or later and pnpm 11.
 pnpm install --frozen-lockfile
 npm test             # engine, part, script and example model tests
 npm run typecheck    # tsc --noEmit
+npm run check:studio        # builds three Studio examples and checks each in headless Chrome
+npm run check:reproducible  # builds every example twice and requires byte-identical pages
 ```
 
-CI (`.github/workflows/ci.yml`) runs these two on every pull request and on `main`. The engine's npm scripts `check:studio`, `check:reproducible`, `studio-review` and `studio-voice` are inherited from upstream; see [`UPSTREAM-README.md`](UPSTREAM-README.md) for how they are used.
+CI (`.github/workflows/ci.yml`) runs all four on every pull request and on `main`. The engine's npm scripts `studio-review` and `studio-voice` are inherited from upstream; see [`UPSTREAM-README.md`](UPSTREAM-README.md) for how they and the checks are used.
+
+### Browser
+
+`check-studio`, the screenshot tooling (`shoot`, `verify`, the export and drawing checks) and every other script that opens a page find Chrome through one setting: the **`CHROME_PATH`** environment variable, the path of a Chrome or Chromium executable. Unset, it defaults to `/opt/pw-browsers/chromium`, the Chromium pre-installed in a Claude Code cloud session, so the checks run there with no install step. Anywhere else, set it, for example `CHROME_PATH=/usr/bin/google-chrome` on Linux or `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"` on macOS. When it names a file that does not exist, the checks stop at once with an error that names `CHROME_PATH`. Nothing else in the repo picks a browser: the lookup lives in `scripts/lib/browser.mjs`.

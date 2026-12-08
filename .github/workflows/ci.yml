@@ -23,3 +23,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npm test
       - run: npm run typecheck
+      - run: npm run check:studio
+        env:
+          # The runner image's pre-installed Chrome; see "Browser" in the README.
+          CHROME_PATH: /usr/bin/google-chrome
+      - run: npm run check:reproducible

@@ -1,5 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   auditStepMeta,
   checkCalloutChromeOverlap,
@@ -263,5 +268,25 @@ const STUDIO_CONFIG = {"title":"Demo; Test","steps":[{"step":0,"narration":"A; B
       fast: true,
       allSteps: true,
     });
+  });
+});
+
+describe("check-studio — Browser Setting", () => {
+  it("fails at once, naming CHROME_PATH, when it points to a missing file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-studio-"));
+    try {
+      const page = join(dir, "page.html");
+      writeFileSync(page, "<!doctype html><title>page</title>");
+      const run = spawnSync(process.execPath, [fileURLToPath(new URL("./check-studio.mjs", import.meta.url)), page], {
+        env: { ...process.env, CHROME_PATH: "/no/such/chrome" },
+        encoding: "utf8",
+        timeout: 15000,
+      });
+      assert.equal(run.status, 1);
+      assert.match(run.stderr, /CHROME_PATH points to \/no\/such\/chrome/);
+      assert.doesNotMatch(run.stderr, /could not start/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
