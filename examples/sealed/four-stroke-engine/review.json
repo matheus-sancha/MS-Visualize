@@ -1,0 +1,47 @@
+{
+  "reviewer": "independent",
+  "round": 1,
+  "htmlSha256": "9c1f9a1a497c550ec5036e95c2ddf3efc7c511c9f57fcd3890d3d6d5c9f97df6",
+  "modelSha256": "d762bfa3021534106fc5ba8e96e9881710388c6af5ffbf2210c62866a9f6f01c",
+  "shotSha256s": {
+    "step0-light.png": "17efc1514184f91eb0b819a1abe8c9c47c81fd3be9e90cd4fb1a704f1aec46f2",
+    "step0-dark.png": "1fa93d99d10ded7231b5b007f2b6cb2522de3bd789d7700acd6192e27db41690",
+    "mid-focus.png": "0c61af376ab892ccf7e572aedb316a35780bba23aa4b8c212078ce8a6e0a455f",
+    "final-step.png": "c770e4728534248b893e8043db035382f1914602e6e5b700ea4ed72ca48d01e7"
+  },
+  "sceneId": "four-stroke-engine",
+  "conceptual": {
+  "status": "pass",
+  "summary": "I tried to break the model, the narration, the telemetry, the tryOut check and both PNGs against the real-world facts below, and none of them fell. I recomputed every number in the narration by hand from model.mjs (sha256 d762bfa3... matches). Each one matches: 25.1 bar at TDC (10^1.4), peak about 75.1 bar (25.12 x (1 + 1500/753.6)), 7.7 bar at 320 deg, 23.1 bar at 400 deg (exact slider-crank with L/R = 3.5 gives V/Vc = 2.321 at 40 deg from TDC), and 60.2% efficiency at 10:1. The tryOut threshold also holds: 11:1 gives 61.7% (below 62), 12:1 gives 63.0%. So `idealEffPct >= 62` passes first at 12:1, matching the success text '12:1 or more ... at least 63%'. The claim that the 'piston crown now stops closer to the head' is backed by scene.mjs: crownTDC = DECK - stroke/(r-1), the correct clearance-volume relation. In the PNGs, the pent-roof head has two inclined poppet valves, intake on one side and exhaust on the other (crossflow), a central spark plug, and one overhead cam above each valve. The rod is vertical at TDC with the pin up and the counterweight down. At 400 deg the pin sits to one side and the rod tilts to match. All of this is real-world DOHC SI layout, not an invented one. Cam phasing (camDeg = crank/2, intake lobe peaking at crank 90, exhaust lobe at crank 630) and crank and rod angle signs are consistent. Inputs are clamped across both variants and the 6..14 range, so there are no NaN or Infinity paths. I found no blockers. The remaining points are idealizations, which the subtitle 'ideal Otto cycle numbers' already flags.",
+  "verifiedFacts": [
+    "A four-stroke cycle takes 720 deg of crank rotation (180 deg per stroke), and the camshaft(s) turn at half crank speed via a belt or chain, so each valve opens once per cycle.",
+    "In a modern DOHC SI engine the head is pent-roof with inclined poppet valves. Intake and exhaust sit on opposite sides (crossflow), the spark plug is central, one camshaft sits above each valve bank, and the valves open downward into the cylinder.",
+    "Ideal air-standard Otto cycle: isentropic compression p2 = p1 r^gamma (gamma = 1.4), constant-volume heat addition at TDC, isentropic expansion. Thermal efficiency is 1 - r^(1-gamma): about 60.2% at 10:1 and 63.0% at 12:1. Real brake efficiency is roughly 25-38%.",
+    "Typical numbers: petrol compression ratios run about 9-14:1, limited by knock. End-of-compression pressure is about 15-25 bar, peak combustion pressure about 50-100 bar at full load, and intake at wide-open throttle is about 1 bar. The spark fires about 10-40 deg BTDC.",
+    "Slider-crank kinematics: piston travel x = R(1 - cos theta) + L - sqrt(L^2 - R^2 sin^2 theta). Clearance volume = swept volume / (r - 1), so a higher compression ratio puts the piston crown at TDC closer to the head."
+  ],
+  "blockers": [],
+  "nits": [
+    "Valve events are idealized as opening exactly at BDC/TDC for a full 180 deg each. Real engines open the exhaust about 40-60 deg before BDC, have intake/exhaust overlap around TDC, and close the intake well after BDC. Step 4 says 'At the bottom of the power stroke, the exhaust valve opens' as fact. Consider 'near the bottom', or one clause noting that real valves open early and close late.",
+    "The model's spark window is 345-360 deg, but the pressure jump is applied exactly at 360 deg (constant-volume burn). Real spark timing is typically 10-40 deg BTDC, and burning takes about 40-60 deg of crank, not 'an instant'. Acceptable for an ideal-cycle explainer, but 'burns very fast' would be more accurate than 'in an instant'.",
+    "Step 0 is at crankDeg 0, so telemetry reads STROKE 'Intake' while the narration only introduces TDC and has not yet mentioned strokes. This is minor, but a learner may see 'Intake' before the intake step.",
+    "Step 2 attaches the callout 'Both valves shut' to intake_valve only. Consider anchoring it between both valves or on the head.",
+    "Step 1 says intake is 'at about one bar'. That is true at wide-open throttle only; at part throttle the manifold is well below 1 bar. An optional 'with the throttle wide open' would make it exact.",
+    "The crankDeg control tops out at 715 while the model clamps at 719. This is harmless, but the two limits could be aligned.",
+    "At 540 deg the model drops pressure from about 3.0 bar (end of expansion) straight to 1.0 bar (idealized blowdown). It is fine as is; you could optionally mention that the exhaust valve opening releases the remaining pressure."
+  ]
+},
+  "visual": {
+  "status": "pass",
+  "summary": "The renders use the right medium, Engine A: a matte-clay CAD cutaway on warm paper and on obsidian, with thin contour edges. All four frames read clearly as a single-cylinder engine. The parts that matter are all joined. The piston sits in the bore. The connecting rod runs from the piston underside to the crankpin. The crank web and counterweight hang from a main journal that sits inside the crankcase. In steps 04 and 07, the head carries rocker and spring valve gear, a centered spark plug and seated valves. At TDC in step 0, the crankpin points up, matching the piston at the top. Nothing floats, and nothing is clipped by the top HUD, the step pills, the caption card, the bottom dock or the 'Now you try' card. In 07, that card sits top-left, well clear of the model. No step has more than 2 callouts, and no labels or leader lines overlap. Text in both the light and dark step-0 frames is crisp and readable. The dark-mode label pills, the HUD and the ivory/clay solids all stand out well against the obsidian background.",
+  "blockers": [],
+  "nits": [
+    "The Crankshaft callout dot (step 0, both modes) sits right on or just past the edge of the counterweight arc. It could be read as pointing at the crankcase wall behind. Move the anchor inward onto the web or journal.",
+    "In dark mode, the Piston leader line between the dot and the pill is very faint against the light-grey cylinder wall. Use a slightly stronger stroke.",
+    "In step 0 the cylinder has no head (the bore is open at the top), and the head only appears from step 04. That works as a progressive reveal, but a ghosted head in step 0 would make the first frame feel more complete as an engine.",
+    "The floor contact shadow is oversized and blotchy, spreading far to the left of the block (step 0 and steps 04/07). It draws the eye to empty space. Tighten or soften it.",
+    "In step 0 the rod big end and crank web merge into one flat slab, which makes the crankpin joint hard to read at that angle. A visible pin circle or a small gap between the rod cap and the web would help.",
+    "In steps 04/07 the caption card cuts off the lower arc of the floor ellipse. No hardware is clipped, but the ellipse could be shrunk to end above the card."
+  ]
+}
+}
