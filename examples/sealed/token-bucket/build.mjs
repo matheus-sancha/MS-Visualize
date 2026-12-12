@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { studioPage } from "../../engine/src/studio/director.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+// Runs only from the build folder (~/.ms-visualize/builds/token-bucket); the engine is at /root/.ms-visualize/engine.
 const REPO_ROOT = "/root/.ms-visualize/engine";
 const { buildSync } = createRequire(new URL("../../engine/package.json", import.meta.url))("esbuild");
 
