@@ -75,7 +75,7 @@ const STEPS = [
       "At t2 no request comes, and the valve tops the bucket back up to four. A full bucket throws any extra token away, so idle time saves up a burst of at most four.",
     focus: ["refill_valve", "bucket"],
     reveal: REVEAL_FLOW,
-    camera: { preset: "bucket_focus", zoom: 1.0 },
+    camera: { preset: "overview", zoom: 1.0 },
     sim: { second: 2 },
     callouts: [{ target: "refill_bottom", label: "Fixed refill rate", place: "bottom" }],
     tryOut: null,
@@ -86,11 +86,11 @@ const STEPS = [
     title: "A burst drains the bucket at once",
     narration:
       "At t3 the bursty client sends five requests at once. The full bucket pays for four of them in the same second. The fifth finds it empty and is rejected with HTTP 429, Too Many Requests.",
-    focus: ["requests", "bucket", "reject_path"],
+    focus: ["requests", "bucket", "serve_path", "reject_path"],
     reveal: REVEAL_ALL,
     camera: { preset: "overview", zoom: 1.0 },
     sim: { second: 3 },
-    callouts: [{ target: "reject_bottom", label: "Empty bucket → 429", place: "bottom" }],
+    callouts: [{ target: "reject_top", label: "Empty bucket → 429", place: "top" }],
     tryOut: null,
   },
   {
@@ -103,7 +103,7 @@ const STEPS = [
     reveal: REVEAL_ALL,
     camera: { preset: "overview", zoom: 1.0 },
     sim: { second: 7 },
-    callouts: [{ target: "server_top", label: "Paced by the refill", place: "top" }],
+    callouts: [{ target: "server_bottom", label: "Paced by the refill", place: "bottom" }],
     tryOut: null,
   },
   {

@@ -3,8 +3,10 @@ import { createEditorialStage } from "../../engine/src/studio/engine-c.ts";
 /**
  * Token bucket rate limiter — Engine C tactile instrument.
  *   Top:    `strip("arrivals")`, one key per second t0..t7, showing how many requests arrive.
- *   Middle: `track("bucket")`, one cavity per token of capacity; spent tokens slide off the right edge.
- *   Left:   the refill valve feeding the bucket. Right: the server (served) and 429 (rejected) outlets.
+ *   Middle: `track("bucket")`, one cavity per token of capacity; spent tokens slide past the dashed gate.
+ *   Left:   the refill valve feeding the bucket.
+ *   Right:  a served request leaves with its spent token for 200 OK; a request that finds no token
+ *           branches off the incoming request line to 429 and never touches the bucket.
  * Every number on the stage comes from `sim` (simModel).
  */
 
@@ -22,6 +24,9 @@ const SLOT_GAP = 10;
 const RAIL_RIGHT = 700; // the bucket's spending edge stays put; capacity grows it to the left
 const RAIL_Y = 300;
 const OUTLET_X = 930;
+const INLET_X = RAIL_RIGHT - SLOT_W / 2; // requests land on the spend end of the bucket
+// Spent tokens rest on the engine's drop spot right of the gate (railW + 40, 20), scaled 0.96 and tilted 7.5°.
+const SPENT_RIGHT_EDGE = [RAIL_RIGHT + 40 + SLOT_W - 4, RAIL_Y + 20 + SLOT_H / 2 + 4];
 
 export function mount(canvas, ctx = {}) {
   const stage = createEditorialStage(canvas, {
@@ -62,7 +67,8 @@ export function mount(canvas, ctx = {}) {
 
     const railW = capacity * SLOT_W + (capacity - 1) * SLOT_GAP;
     const railX = RAIL_RIGHT - railW;
-    const tile = (i, state, accent) => ({ id: `tok_${i}`, key: "T", sublabel: "token", state, accent });
+    const tile = (i, state, accent, sublabel = "token") => ({ id: `tok_${i}`, key: "T", sublabel, state, accent });
+    const spent = Math.max(0, before - tokens);
     stage.track("bucket", {
       x: railX,
       y: RAIL_Y,
@@ -74,11 +80,15 @@ export function mount(canvas, ctx = {}) {
       tiles: Array.from({ length: tokens }, (_, i) =>
         i >= before - refilled ? tile(i, "active", "teal") : tile(i, "idle", null),
       ),
-      evictedTiles: Array.from({ length: before - tokens }, (_, k) => tile(tokens + k, "evicting", "cobalt")),
+      // Every spent token lands on the same spot, so each one carries the count. The tile names
+      // itself "spent": a separate label above the gate would sit in the incoming request line's path.
+      evictedTiles: Array.from({ length: spent }, (_, k) =>
+        tile(tokens + k, "evicting", "cobalt", spent > 1 ? `spent ×${spent}` : "spent"),
+      ),
       evictEdge: true,
       leftTick: "",
-      rightTick: "spend →|",
-      evictLabel: "spent ↘",
+      rightTick: "",
+      evictLabel: "",
       showLinks: false,
       group: "bucket",
     });
@@ -96,31 +106,34 @@ export function mount(canvas, ctx = {}) {
     ids.add("refill_flow");
 
     stage.flowPipe("req_flow", {
-      from: `sec_${second}`, to: [railX + railW / 2, RAIL_Y - 14],
+      from: `sec_${second}`, to: [INLET_X, RAIL_Y - 14],
       active: sim.arrivedNow > 0, rate: 0.6 + 0.15 * sim.arrivedNow, accent: "cobalt",
       group: "requests",
     });
     ids.add("req_flow");
 
+    // Served: the request leaves with its token, so the 200 OK line starts on the spent-token tile.
     stage.stageNode("server", {
-      x: OUTLET_X, y: midY - 96, w: 160, h: 60,
+      x: OUTLET_X, y: midY - 30, w: 160, h: 60,
       value: "200 OK", sublabel: `${sim.servedTotal} served`,
       state: sim.servedNow > 0 ? "active" : "idle", accent: "teal", group: "serve_path",
     });
     stage.flowPipe("serve_flow", {
-      from: [RAIL_RIGHT + SLOT_W + 64 - 4, midY - 12], to: [OUTLET_X - 8, midY - 66],
+      from: SPENT_RIGHT_EDGE, to: [OUTLET_X - 8, midY],
       active: sim.servedNow > 0, rate: 0.5 + 0.15 * sim.servedNow, accent: "teal",
-      label: `+${sim.servedNow}`, group: "serve_path",
+      label: `+${sim.servedNow}`, group: "serve_path", visible: spent > 0,
     });
     ids.add("serve_flow");
 
+    // Rejected: the request finds no token, so the 429 line forks off the incoming request line
+    // and never touches the bucket or the spent tokens.
     stage.stageNode("reject", {
-      x: OUTLET_X, y: midY + 36, w: 160, h: 60,
+      x: OUTLET_X, y: 172, w: 160, h: 60,
       value: "429", sublabel: `${sim.rejectedTotal} rejected`,
       state: sim.rejectedNow > 0 ? "active" : "idle", accent: "ember", group: "reject_path",
     });
     stage.flowPipe("reject_flow", {
-      from: [RAIL_RIGHT + SLOT_W + 64 - 4, midY + 12], to: [OUTLET_X - 8, midY + 66],
+      from: "req_flow", to: [OUTLET_X - 8, 202],
       active: sim.rejectedNow > 0, rate: 0.5 + 0.15 * sim.rejectedNow, accent: "ember",
       label: `+${sim.rejectedNow}`, group: "reject_path",
     });
