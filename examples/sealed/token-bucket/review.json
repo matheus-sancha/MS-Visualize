@@ -1,0 +1,44 @@
+{
+  "reviewer": "independent",
+  "round": 2,
+  "htmlSha256": "d7dbc57cf1c9d2b76eb08cf571d457c03dc2ef4689c7a9e20fd8c034c561cc50",
+  "modelSha256": "4112e966620694befa5e4be9b8c982b01665440dd864ae89e957e2e8d306a8bd",
+  "shotSha256s": {
+    "step0-light.png": "32f6ac6a48c0d2fd7d2fceb3cadf21f20dfc10632dc542601756cf8b934d9c05",
+    "step0-dark.png": "a1bb9cc4c289dfbee4f8fcd096a8fbf1417a116d1ecb46a4b26702803bd84ee9",
+    "mid-focus.png": "fe7233dba11aacf769b1e583e5a0c481664350a12f952f28bff5203342c88590",
+    "final-step.png": "484644633065a3730c2154d99fe76f4a21f3937f93b2c662f15013466a0cd818"
+  },
+  "sceneId": "token-bucket",
+  "conceptual": {
+  "status": "pass",
+  "summary": "I tried to break model.mjs, the narration, the telemetry, the tryOut predicate and both PNGs against the real token-bucket algorithm, and found no factual, math, contract or layout errors. I traced both variants by hand with the defaults (capacity 4, refill 1/s). Bursty [0,1,0,5,1,0,3,2]: tokens after each second are 4, 3, 4, 0, 0, 1, 0, 0. At t3, 4 requests are served and 1 is rejected. The final count is 9 served and 3 rejected out of 12. Steady [2,1,2,1,2,1,2,1]: tokens are 2, 2, 1, 1, 0, 0, 0, 0, with exactly 1 rejection at t6. Every number the narration quotes matches: starts full, t1 spends one, t2 tops back up to 4, t3 serves 4 and rejects the fifth with a 429, 9 of 12 served by t7, and Steady loses only one. I also checked the whole tuning grid for Bursty: Rejected reads 0 at t7 if and only if capacity is at least 5 and refill is at least 2/s. For example, capacity 6 at 1/s still rejects 1 at t7, and capacity 4 at 3/s rejects 1 at t3. So the success text is exactly right, and checkSrc (variant==='bursty' && second===7 && rejectedTotal===0) matches the prompt. clampInt bounds every input to its slider range and falls back to defaults for non-finite input, so the model cannot produce NaN or Infinity. Raising capacity or refill rate never increases rejections. mid-focus.png (step 4, t3) shows CLOCK t3, TOKENS 0/4, SERVED 5/6 and REJECTED 1, and these agree with the model. The rendered flow matches the real topology: requests check a token gate; a served request takes a token and goes to 200 OK; a rejected request branches off before the bucket to 429 and consumes nothing; the refill is shown idle at t3 because its token was thrown away on a full bucket. The steps build in a sensible order: the bucket, spending a token, refilling, a burst, the sustained rate, then a tuning challenge. The page is an algorithm, not a physical device, so the layout check only concerns logical topology, and that topology is correct.",
+  "verifiedFacts": [
+    "A token bucket holds at most capacity b tokens and gains tokens at rate r up to that cap; tokens that would overflow a full bucket are lost. Idle time therefore banks a burst of at most b requests.",
+    "Each admitted request consumes one token (or its cost in tokens). A request that arrives with too few tokens is rejected (policing, commonly HTTP 429 Too Many Requests, RFC 6585) or delayed (shaping). A rejected request consumes no tokens.",
+    "Over any interval T, admitted requests are at most b + r*T. The long-run throughput limit is r and the largest instantaneous burst is b.",
+    "Real implementations usually refill lazily and continuously (tokens = min(b, tokens + r*elapsed)). A discrete once-per-second tick is a valid simplification, and buckets typically start full.",
+    "The two parameters do different jobs: capacity absorbs bursts, while refill rate must at least match the sustained arrival rate. Arrival patterns with the same total can therefore see different rejection counts."
+  ],
+  "blockers": [],
+  "nits": [
+    "You could add a short note that real limiters usually refill continuously rather than in whole-second steps, so learners don't assume the integer-tick model is how production systems work.",
+    "At t1 and t3 the refill token is thrown away because the bucket is already full, but this only shows as an idle valve. A small 'overflow' cue (the model already outputs wastedNow) would back up the Step 2 claim that a full bucket throws extra tokens away.",
+    "Step 1 says the request 'passes straight through to the server'. 'Is admitted to the server' would make it clearer that the bucket is a gate and not a queue the request travels through.",
+    "The Steady variant averages 1.5 requests/s against a 1/s refill. Saying this outright in Step 4 would explain why Steady still loses one request."
+  ]
+},
+  "visual": {
+  "status": "pass",
+  "summary": "The right medium is used: Engine C, a Braun/Rams tactile instrument. It has matte-ivory ceramic tiles, a dotted-grid ground, monospace labels and a pill step rail, dock and HUD. Light and dark step0 both have strong figure-ground contrast and crisp text. In dark mode the ivory tiles on obsidian are the intended token. I found no label or leader overlaps. Each step has at most one callout pill: 'Holds up to capacity', 'Empty bucket → 429' and 'Burst ≤ capacity'. Nothing is clipped behind the subtitle bar, the bottom dock or the 'Now you try' challenge card, which sits top-left clear of the refill node and the request strip. The flow paths make sense: request strip → blue path into the bucket, then a red branch to 429 and a teal path from the spent token to 200 OK. The HUD counters match the narration (5/6 and 1 rejected at t3; 9/12 and 3 rejected at t7). I found no visual defects that would block shipping.",
+  "blockers": [],
+  "nits": [
+    "step0 (light and dark): the bucket's top-right corner looks cut off flat where the dashed vertical capacity marker meets it, and the marker sticks out past the container's top and bottom. It reads a little like a clipped panel rather than a deliberate limit line. Either inset the marker a few px outside the rounded corner or end it flush with the container.",
+    "step0: the composition is weighted to the bottom. Roughly the top 40% of the stage (y≈100–560) is empty dotted grid, while the refill → bucket assembly sits low and just above the subtitle. Centering it vertically, or pulling it up a little, would balance the frame.",
+    "step0: the 'TOKEN BUCKET' label sits over the refill pipe, about 30px left of the bucket. It reads as a label for the pipe rather than the container. Moving it above the container, aligned to its left edge, would anchor it better (mid-focus and final have the same placement, but the gap is smaller there).",
+    "mid-focus: the rotated spent tile's 'spent ×4' text nearly touches the tile's right inner edge. A little more padding, or a smaller '×4', would keep it from looking cramped.",
+    "final-step: the red rejection branch leaves the blue request curve at a sharp crossing just under the '+1' label. It's readable, but a slightly bigger offset between the branch point and the '+1' would tidy it up.",
+    "Dark mode: the refill pipe (thin grey) and the dashed capacity marker have fairly low contrast against #111317. Both are still visible, but a small luminance boost would help at small viewport sizes."
+  ]
+}
+}

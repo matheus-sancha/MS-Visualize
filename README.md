@@ -23,8 +23,8 @@ The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR tha
 - [x] Light and dark themes
 - [ ] The Kokoro offline voiceover
 - [x] `check-studio`
-- [ ] The dual fresh-context verifiers
-- [ ] The `studio-review` seal
+- [x] The dual fresh-context verifiers
+- [x] The `studio-review` seal
 
 ## Sealed examples
 
@@ -34,7 +34,7 @@ The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR tha
 |---|---|---|
 | [`token-bucket`](examples/sealed/token-bucket/) | C, 2D tactile instrument | "explain how a token bucket rate limiter works" |
 
-To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`.
+To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
 
 ## Develop
 
