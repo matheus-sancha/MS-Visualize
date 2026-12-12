@@ -10,15 +10,15 @@ MS-Visualize is seeded from [Aaryan1524/Visualize](https://github.com/Aaryan1524
 
 The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR that shows that capability working in this repo.
 
-- [ ] Engine A: 3D CAD with Three.js and volumetric shaders
+- [x] Engine A: 3D CAD with Three.js and volumetric shaders
 - [x] Engine C: 2D tactile instruments
-- [ ] The director shell
+- [x] The director shell
 - [x] `simModel(params, variant, t?)` as the single source of truth
 - [x] "Now You Try" challenges
 - [x] Variants
 - [x] Tune sliders
-- [ ] Dim & Illuminate
-- [ ] Progressive Reveal
+- [x] Dim & Illuminate
+- [x] Progressive Reveal
 - [x] The callout budget
 - [x] Light and dark themes
 - [ ] The Kokoro offline voiceover
@@ -33,6 +33,7 @@ The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR tha
 | Page | Engine | Prompt |
 |---|---|---|
 | [`token-bucket`](examples/sealed/token-bucket/) | C, 2D tactile instrument | "explain how a token bucket rate limiter works" |
+| [`four-stroke-engine`](examples/sealed/four-stroke-engine/) | A, 3D cutaway | "explain how a four-stroke piston engine works" |
 
 To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
 
