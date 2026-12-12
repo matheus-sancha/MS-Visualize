@@ -11,20 +11,30 @@ MS-Visualize is seeded from [Aaryan1524/Visualize](https://github.com/Aaryan1524
 The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR that shows that capability working in this repo.
 
 - [ ] Engine A: 3D CAD with Three.js and volumetric shaders
-- [ ] Engine C: 2D tactile instruments
+- [x] Engine C: 2D tactile instruments
 - [ ] The director shell
-- [ ] `simModel(params, variant, t?)` as the single source of truth
-- [ ] "Now You Try" challenges
-- [ ] Variants
-- [ ] Tune sliders
+- [x] `simModel(params, variant, t?)` as the single source of truth
+- [x] "Now You Try" challenges
+- [x] Variants
+- [x] Tune sliders
 - [ ] Dim & Illuminate
 - [ ] Progressive Reveal
-- [ ] The callout budget
-- [ ] Light and dark themes
+- [x] The callout budget
+- [x] Light and dark themes
 - [ ] The Kokoro offline voiceover
 - [x] `check-studio`
-- [ ] The dual fresh-context verifiers
-- [ ] The `studio-review` seal
+- [x] The dual fresh-context verifiers
+- [x] The `studio-review` seal
+
+## Sealed examples
+
+[`examples/sealed/`](examples/sealed/) holds the explainers the `visualize` skill built end to end from a one-line prompt, one folder per page, as the proof behind the parity boxes. Each folder holds the page, its `review.json` (both verifier verdicts, bound to the page's SHA-256), and the build sources the skill wrote: `model.mjs`, `model.test.mjs`, `scene.mjs` and `build.mjs`. The page is kept byte for byte as it was sealed; `build.mjs` is the skill's copy, which runs from the skill's build folder (`~/.ms-visualize/builds/<slug>`), not from here. `npm test` runs each folder's model tests.
+
+| Page | Engine | Prompt |
+|---|---|---|
+| [`token-bucket`](examples/sealed/token-bucket/) | C, 2D tactile instrument | "explain how a token bucket rate limiter works" |
+
+To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
 
 ## Develop
 
