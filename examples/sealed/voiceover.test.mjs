@@ -41,7 +41,12 @@ for (const slug of slugs) {
     const [head, tail] = parts;
     assert.ok(voiced.startsWith(`${head}"voice":{`), "everything before the voice slot is unchanged");
     assert.ok(voiced.endsWith(tail), "everything after the voice slot is unchanged");
-    assert.ok(voiced.length > head.length + tail.length + '"voice":{}'.length);
+    // The slot must parse as one JSON object, so it cannot smuggle in other keys such as `},"steps":[...]`.
+    const slot = voiced.slice(head.length + '"voice":'.length, voiced.length - tail.length);
+    let voice;
+    assert.doesNotThrow(() => (voice = JSON.parse(slot)), "the voice slot holds exactly one JSON value");
+    assert.ok(voice && typeof voice === "object" && !Array.isArray(voice), "the voice slot holds an object");
+    assert.ok(Object.keys(voice).length > 0, "the voice slot is not empty");
   });
 
   test(`${slug}: every step of every variant has a spoken clip`, () => {
