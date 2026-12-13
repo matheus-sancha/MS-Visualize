@@ -56,7 +56,7 @@ Engine A's primitives build every solid from cylinders, boxes and tubes in code.
   ```
   Two runs on this version write byte-identical files.
 - **Units and axes.** Model in the page's units, Z-up in Blender; the export turns it Y-up. Name every object the page will address: the name becomes the node name `glbPart` returns. Draw moving parts in one position and set their origins where the page moves or scales them.
-- **Size budget: at most 1 MB per `.glb`.** It is inlined as base64, about a third larger. No textures or materials (`glbPart` replaces them with clay), no UVs, and no Draco or meshopt compression: `glbPart` refuses them, since their decoders would have to be inlined too. The gate valve is 0.27 MB as `.glb`, about 0.36 MB of its 1.06 MB sealed page.
+- **Size budget: at most 1 MB per `.glb`.** It is inlined as base64, about a third larger. No textures or materials (`glbPart` replaces them with clay), no UVs, and no Draco or meshopt compression: `glbPart` refuses them, since their decoders would have to be inlined too. The gate valve is 0.27 MB as `.glb`, about 0.36 MB of its 1.09 MB sealed page.
 - **Booleans.** Use the `MANIFOLD` solver and check each result is still closed (the gate valve script raises on a non-manifold edge): the `EXACT` solver produced broken shapes on touching faces.
 
 The pilot also holds `compare/`: the same camera on the Blender model and on a valve built only from primitives.
