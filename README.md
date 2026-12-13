@@ -21,21 +21,28 @@ The bar is full parity with Visualize v3.2.0. A box is ticked only by the PR tha
 - [x] Progressive Reveal
 - [x] The callout budget
 - [x] Light and dark themes
-- [ ] The Kokoro offline voiceover
+- [x] The Kokoro offline voiceover
 - [x] `check-studio`
 - [x] The dual fresh-context verifiers
 - [x] The `studio-review` seal
 
 ## Sealed examples
 
-[`examples/sealed/`](examples/sealed/) holds the explainers the `visualize` skill built end to end from a one-line prompt, one folder per page, as the proof behind the parity boxes. Each folder holds the page, its `review.json` (both verifier verdicts, bound to the page's SHA-256), and the build sources the skill wrote: `model.mjs`, `model.test.mjs`, `scene.mjs` and `build.mjs`. The page is kept byte for byte as it was sealed; `build.mjs` is the skill's copy, which runs from the skill's build folder (`~/.ms-visualize/builds/<slug>`), not from here. `npm test` runs each folder's model tests.
+[`examples/sealed/`](examples/sealed/) holds the explainers the `visualize` skill built end to end from a one-line prompt, one folder per page, as the proof behind the parity boxes. Each folder holds:
+
+- `<slug>.html`: the explainer as the skill delivers it, with its Kokoro voiceover. The Sound button (or the M key) turns the voice off.
+- `<slug>.sealed.html`: the same page before voiceover, kept byte for byte as the two verifiers judged it.
+- `review.json`: both verifier verdicts, bound to the sealed page's SHA-256.
+- The build sources the skill wrote: `model.mjs`, `model.test.mjs`, `scene.mjs` and `build.mjs`. `build.mjs` is the skill's copy, which runs from the skill's build folder (`~/.ms-visualize/builds/<slug>`), not from here.
+
+The skill seals the page first and records the voiceover after (its steps 7 and 8), so the voice never changes what the verifiers judged. `npm test` runs each folder's model tests and `examples/sealed/voiceover.test.mjs`, which checks that `review.json` still seals the sealed page and that the voiced page is that page with its voiceover filled in and nothing else changed.
 
 | Page | Engine | Prompt |
 |---|---|---|
 | [`token-bucket`](examples/sealed/token-bucket/) | C, 2D tactile instrument | "explain how a token bucket rate limiter works" |
 | [`four-stroke-engine`](examples/sealed/four-stroke-engine/) | A, 3D cutaway | "explain how a four-stroke piston engine works" |
 
-To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
+To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.sealed.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
 
 ## Develop
 
