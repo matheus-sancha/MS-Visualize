@@ -1,0 +1,45 @@
+{
+  "reviewer": "independent",
+  "round": 2,
+  "htmlSha256": "2c281bbbc220c9178ea1491ca6eb800db000ca284443d91c0117be976ad63596",
+  "modelSha256": "f3f76afe2efa5df252c54f309234a1d38563987d367da6d0f91dcfacf274e9e7",
+  "shotSha256s": {
+    "step0-light.png": "bc885c626ad5b685a75f13141a56a91d7f45cf69d427265cda2e2c4cab2aafdc",
+    "step0-dark.png": "5f77e30b9b520ee5f105249a799d6cfc0309c81fee18ea3927638fec605d35c9",
+    "mid-focus.png": "9e22ef90b64b2f9313bef2d1d8b432c7f75fee197b1dd1ee368c5df67c384ac9",
+    "final-step.png": "98f842eb5b514b0ee46f21b25e28f45b42d8f521a5f70ddd8459c62b864e79b4"
+  },
+  "sceneId": "subsea-gate-valve",
+  "conceptual": {
+    "status": "pass",
+    "summary": "Force balance, telemetry, narration and tryOut agree; layout matches a fail-safe-close reverse-acting slab gate valve with stem-assist.",
+    "verifiedFacts": [
+      "Subsea tree wing and master gate valves are fail-safe close: control pressure on the actuator piston pushes the stem in to open; a spring compressed on opening returns the gate when pressure is lost (API 6A / 17D through-conduit slab gate).",
+      "In a fail-closed (reverse-acting) slab gate the port sits on the actuator side of the bore when closed; pushing the stem in lines the port up with the bore.",
+      "Stem-assist: bore pressure on the stem cross-section pushes the stem outward toward closed, raising the control pressure needed to open.",
+      "Full stroke is about bore diameter plus seal overlap, so flow starts only after the overlap is cleared.",
+      "Typical numbers: 5,000/10,000/15,000 psi tree classes, about 5-1/8 in production bores, about 3,000 psi hydraulic supply above hydrostatic."
+    ],
+    "blockers": [],
+    "nits": [
+      "Gate friction from the differential pressure across the closed gate is ignored; a line noting the simplification would help.",
+      "'Port in line with the bore' anchor sits on the lower solid part of the gate, not the port.",
+      "Narration mentions seats but no separate seat rings stand out in the renders.",
+      "Step 0 'Hydraulic actuator' anchor lands on the spring coils.",
+      "Step 5 title 'The spring alone is enough' slightly overstates; narration's 'almost on its own' is more exact."
+    ]
+  },
+  "visual": {
+    "status": "pass",
+    "summary": "Correct Engine A medium; recognisable gate valve with connected parts, consistent motion across steps, 1-2 non-overlapping callouts, legible in light and dark.",
+    "blockers": [],
+    "nits": [
+      "Stem colour changes between steps (graphite vs dimmed clay).",
+      "Top-right HUD wraps Dark/Sound to a second row when readouts reach 100%.",
+      "Step 04 actuator cap has about 30px clearance below the step pill.",
+      "Upstream flow streaks start right at the flange face.",
+      "'Slab gate' pill sits on the upstream flow streaks.",
+      "Ground ellipse is faint in dark mode."
+    ]
+  }
+}

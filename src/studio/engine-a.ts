@@ -4509,3 +4509,192 @@ export function createStudioStage(
     dispose,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Primitive 18: glbPart (a modelled part from Blender, inlined as .glb)     */
+/* -------------------------------------------------------------------------- */
+
+export interface GlbPartOptions {
+  /** Clay tone per node name; a mesh takes the tone of its nearest named ancestor. */
+  tones?: Record<string, MonochromeKey>;
+  /** Tone for meshes no entry in `tones` covers. Default `clayLight`. */
+  defaultTone?: MonochromeKey;
+  /** Node names that must exist; a missing one throws. */
+  expectNodes?: string[];
+  /** Contour-edge crease angle for `addArchitecturalEdges`. Default 30°. */
+  edgeThresholdDeg?: number;
+  roughness?: number;
+  metalness?: number;
+}
+
+export interface GlbPartHandle {
+  group: THREE.Group;
+  /** Every named node, by its glTF name, ready for `stage.registerPart` and animation. */
+  nodes: Record<string, THREE.Object3D>;
+}
+
+interface GltfAccessor {
+  bufferView?: number;
+  byteOffset?: number;
+  componentType: number;
+  count: number;
+  type: string;
+}
+interface GltfNode {
+  name?: string;
+  mesh?: number;
+  children?: number[];
+  translation?: number[];
+  rotation?: number[];
+  scale?: number[];
+  matrix?: number[];
+}
+interface GltfDoc {
+  scene?: number;
+  scenes?: { nodes?: number[] }[];
+  nodes?: GltfNode[];
+  meshes?: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number }[] }[];
+  accessors?: GltfAccessor[];
+  bufferViews?: { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number }[];
+  extensionsRequired?: string[];
+}
+
+const GLB_COMPONENTS: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+const GLB_ARRAYS: Record<number, Float32ArrayConstructor | Uint32ArrayConstructor | Uint16ArrayConstructor | Uint8ArrayConstructor> = {
+  5126: Float32Array,
+  5125: Uint32Array,
+  5123: Uint16Array,
+  5121: Uint8Array,
+};
+
+/**
+ * Read a .glb (binary glTF 2.0) synchronously into Engine A solids.
+ *
+ * The bytes are inlined into the page at build time (esbuild's `binary`
+ * loader), so nothing is fetched. Three's `GLTFLoader` is not used because
+ * it parses through promises and a scene's `mount()` must register its parts
+ * synchronously. Geometry (positions, normals, indices) and the node tree
+ * are kept; the file's own materials and textures are dropped, and every
+ * mesh gets its own Engine A clay material by node name, so the color lock,
+ * Dim & Illuminate and the light/dark stage hold as for any primitive.
+ */
+export function glbPart(bytes: Uint8Array, opts: GlbPartOptions = {}): GlbPartHandle {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) {
+    throw new Error("glbPart: bytes are not a GLB (binary glTF 2.0) file");
+  }
+  let doc: GltfDoc | null = null;
+  let bin: Uint8Array | null = null;
+  for (let off = 12; off + 8 <= bytes.byteLength; ) {
+    const len = dv.getUint32(off, true);
+    const type = dv.getUint32(off + 4, true);
+    const chunk = bytes.subarray(off + 8, off + 8 + len);
+    if (type === 0x4e4f534a) doc = JSON.parse(new TextDecoder().decode(chunk)) as GltfDoc;
+    else if (type === 0x004e4942) bin = chunk;
+    off += 8 + len;
+  }
+  if (!doc) throw new Error("glbPart: GLB has no JSON chunk");
+  if (doc.extensionsRequired?.length) {
+    throw new Error(`glbPart: unsupported required extensions: ${doc.extensionsRequired.join(", ")}`);
+  }
+  const gltf = doc;
+
+  const readAccessor = (index: number): ArrayLike<number> & { length: number } => {
+    const acc = gltf.accessors?.[index];
+    const Ctor = acc ? GLB_ARRAYS[acc.componentType] : undefined;
+    const comps = acc ? GLB_COMPONENTS[acc.type] : undefined;
+    if (!acc || !Ctor || !comps || acc.bufferView === undefined) {
+      throw new Error(`glbPart: accessor ${index} is missing or of an unsupported kind`);
+    }
+    const view = gltf.bufferViews?.[acc.bufferView];
+    if (!view || !bin) throw new Error(`glbPart: accessor ${index} has no buffer data`);
+    const start = (view.byteOffset ?? 0) + (acc.byteOffset ?? 0);
+    const size = Ctor.BYTES_PER_ELEMENT;
+    const stride = view.byteStride ?? comps * size;
+    const out = new Ctor(acc.count * comps);
+    // Copy element by element: handles interleaved views and unaligned offsets alike.
+    const src = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+    const get =
+      Ctor === Float32Array
+        ? (o: number) => src.getFloat32(o, true)
+        : Ctor === Uint32Array
+          ? (o: number) => src.getUint32(o, true)
+          : Ctor === Uint16Array
+            ? (o: number) => src.getUint16(o, true)
+            : (o: number) => src.getUint8(o);
+    for (let i = 0; i < acc.count; i++) {
+      for (let c = 0; c < comps; c++) out[i * comps + c] = get(start + i * stride + c * size);
+    }
+    return out;
+  };
+
+  const toneFor = (names: string[]): MonochromeKey => {
+    for (const n of names) {
+      const t = opts.tones?.[n];
+      if (t) return t;
+    }
+    return opts.defaultTone ?? "clayLight";
+  };
+
+  const buildMesh = (meshIndex: number, name: string, lineage: string[]): THREE.Mesh[] => {
+    const mesh = gltf.meshes?.[meshIndex];
+    if (!mesh) throw new Error(`glbPart: node ${name} points at missing mesh ${meshIndex}`);
+    return mesh.primitives.map((prim, i) => {
+      if ((prim.mode ?? 4) !== 4) throw new Error(`glbPart: ${name} has a non-triangle primitive`);
+      const posIndex = prim.attributes.POSITION;
+      if (posIndex === undefined) throw new Error(`glbPart: ${name} has no POSITION`);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(readAccessor(posIndex) as Float32Array, 3));
+      if (prim.attributes.NORMAL !== undefined) {
+        geo.setAttribute("normal", new THREE.BufferAttribute(readAccessor(prim.attributes.NORMAL) as Float32Array, 3));
+      }
+      if (prim.indices !== undefined) {
+        const idx = readAccessor(prim.indices);
+        geo.setIndex(new THREE.BufferAttribute(idx instanceof Uint32Array ? idx : new Uint32Array(idx), 1));
+      }
+      if (!geo.getAttribute("normal")) geo.computeVertexNormals();
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      const solid = new THREE.Mesh(
+        geo,
+        createClayMaterial(toneFor(lineage), { roughness: opts.roughness, metalness: opts.metalness }),
+      );
+      solid.name = mesh.primitives.length > 1 ? `${name}_${i}` : name;
+      configureSolidMesh(solid, opts.edgeThresholdDeg ?? 30);
+      return solid;
+    });
+  };
+
+  const nodes: Record<string, THREE.Object3D> = {};
+  const buildNode = (index: number, lineage: string[], depth: number): THREE.Object3D => {
+    const n = gltf.nodes?.[index];
+    if (!n || depth > 64) throw new Error(`glbPart: node ${index} is missing or nested too deep`);
+    const name = n.name ?? `node_${index}`;
+    const chain = [name, ...lineage];
+    const meshes = n.mesh !== undefined ? buildMesh(n.mesh, name, chain) : [];
+    let obj: THREE.Object3D;
+    if (meshes.length === 1) obj = meshes[0]!;
+    else {
+      obj = new THREE.Group();
+      for (const m of meshes) obj.add(m);
+    }
+    obj.name = name;
+    if (n.matrix) new THREE.Matrix4().fromArray(n.matrix).decompose(obj.position, obj.quaternion, obj.scale);
+    if (n.translation) obj.position.fromArray(n.translation);
+    if (n.rotation) obj.quaternion.fromArray(n.rotation);
+    if (n.scale) obj.scale.fromArray(n.scale);
+    for (const c of n.children ?? []) obj.add(buildNode(c, chain, depth + 1));
+    if (n.name) nodes[n.name] = obj;
+    return obj;
+  };
+
+  const group = new THREE.Group();
+  group.name = "glbPart";
+  const scene = gltf.scenes?.[gltf.scene ?? 0];
+  for (const i of scene?.nodes ?? []) group.add(buildNode(i, [], 0));
+
+  const missing = (opts.expectNodes ?? []).filter((n) => !nodes[n]);
+  if (missing.length) throw new Error(`glbPart: missing nodes: ${missing.join(", ")}`);
+  group.userData.glbNodes = nodes;
+  return { group, nodes };
+}

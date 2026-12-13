@@ -44,6 +44,23 @@ The skill seals the page first and records the voiceover after (its steps 7 and 
 
 To check a seal again: `node scripts/studio-review.mjs verify examples/sealed/<slug>/<slug>.sealed.html --review examples/sealed/<slug>/review.json --model examples/sealed/<slug>/model.mjs`. It checks the page's and the model's SHA-256 against `review.json` and that no blocker is open; the screenshots the verifiers judged stay in the build folder, so their hashes are checked only at sealing time, with `--shots`.
 
+## Blender models
+
+Engine A's primitives build every solid from cylinders, boxes and tubes in code. For a part they can't shape well (a valve body with a bore through it, a bonnet with studs, a flanged actuator), model it in Blender and load it with `glbPart`; the page stays interactive and offline. The pilot is [`examples/subsea-gate-valve/`](examples/subsea-gate-valve/), from MS-Visualize #11.
+
+- **Script, not hand modelling.** Each model is a Python script under [`scripts/blender/`](scripts/blender/) that builds the part and exports a `.glb`. Commit both the script and the `.glb`: CI has no Blender.
+- **Pinned version: Blender 5.3.1** (Linux x64 build, `https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz`). It runs headless in a cloud session with no install beyond unpacking the tarball:
+  ```sh
+  blender --background --factory-startup --python scripts/blender/gate-valve.py -- \
+      --out examples/subsea-gate-valve/assets/gate-valve.glb
+  ```
+  Two runs on this version write byte-identical files.
+- **Units and axes.** Model in the page's units, Z-up in Blender; the export turns it Y-up. Name every object the page will address: the name becomes the node name `glbPart` returns. Draw moving parts in one position and set their origins where the page moves or scales them.
+- **Size budget: at most 1 MB per `.glb`.** It is inlined as base64, about a third larger. No textures or materials (`glbPart` replaces them with clay), no UVs, and no Draco or meshopt compression: `glbPart` refuses them, since their decoders would have to be inlined too. The gate valve is 0.27 MB as `.glb`, about 0.36 MB of its 1.06 MB sealed page.
+- **Booleans.** Use the `MANIFOLD` solver and check each result is still closed (the gate valve script raises on a non-manifold edge): the `EXACT` solver produced broken shapes on touching faces.
+
+The pilot also holds `compare/`: the same camera on the Blender model and on a valve built only from primitives.
+
 ## Develop
 
 Upstream's toolchain: Node.js 24 or later and pnpm 11.
